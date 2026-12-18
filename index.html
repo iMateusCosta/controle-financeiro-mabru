@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Layout: coluna única de 980px; resumo no topo, depois quem pagou, depois lançamentos. */
-:root{--bg:#f5f4f1;--surface:#fff;--ink:#1f1b13;--muted:#6b6455;--line:#e3e0d8;--accent:#946509;--accent-ink:#fff;--danger:#b3261e;
+:root{--bg:#f5f4f1;--surface:#fff;--ink:#1f1b13;--muted:#6b6455;--line:#e3e0d8;--accent:#946509;--accent-ink:#fff;--danger:#b3261e;--ok:#1b7a43;--warn:#b25e09;
 --c1:#8a3b6b;--c2:#2f5f9e;--c3:#1f7f7f;--c4:#6f45b0;--c5:#b5483a;
 --display:"Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16140f;--surface:#1f1c15;--ink:#f0ece2;--muted:#a69d89;--line:#332e22;--accent:#e0b050;--accent-ink:#2a1d00;--danger:#f0877f;--c1:#d48ab8;--c2:#7fa7e0;--c3:#5cc0c0;--c4:#b39ae0;--c5:#e8907f;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#16140f;--surface:#1f1c15;--ink:#f0ece2;--muted:#a69d89;--line:#332e22;--accent:#e0b050;--accent-ink:#2a1d00;--danger:#f0877f;--c1:#d48ab8;--c2:#7fa7e0;--c3:#5cc0c0;--c4:#b39ae0;--c5:#e8907f;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16140f;--surface:#1f1c15;--ink:#f0ece2;--muted:#a69d89;--line:#332e22;--accent:#e0b050;--accent-ink:#2a1d00;--danger:#f0877f;--ok:#5ccf8f;--warn:#f0a35a;--c1:#d48ab8;--c2:#7fa7e0;--c3:#5cc0c0;--c4:#b39ae0;--c5:#e8907f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16140f;--surface:#1f1c15;--ink:#f0ece2;--muted:#a69d89;--line:#332e22;--accent:#e0b050;--accent-ink:#2a1d00;--danger:#f0877f;--ok:#5ccf8f;--warn:#f0a35a;--c1:#d48ab8;--c2:#7fa7e0;--c3:#5cc0c0;--c4:#b39ae0;--c5:#e8907f;color-scheme:dark}
 [hidden]{display:none!important}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
 .wrap{max-width:980px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:28px}
@@ -43,7 +43,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     <h1>Controle financeiro</h1>
     <p id="sub">Casamento, apartamento e caixa dos padrinhos.</p>
   </div>
-  <div class="big"><small>Total lançado</small><strong id="grand">R$ 0,00</strong><div style="margin-top:8px"><button type="button" id="logout" hidden>Sair</button></div></div>
+  <div class="big"><small>Total lançado</small><strong id="grand">R$ 0,00</strong><small id="stat"></small><div style="margin-top:8px"><button type="button" id="logout" hidden>Sair</button></div></div>
 </header>
 
 <style>
@@ -91,8 +91,9 @@ tfoot td{font-weight:600;border-bottom:0}
 </style>
 <section class="box" aria-labelledby="h-quem">
   <h2 id="h-quem">Quem pagou</h2>
-  <p class="hint">Quanto cada pessoa já colocou em cada categoria.</p>
-  <div class="scroll"><table id="quem"></table></div>
+  <p class="hint">Quanto cada pessoa já pagou em cada categoria. Só entram os lançamentos marcados como pagos.</p>
+  <div class="scroll desk"><table id="quem"></table></div>
+  <div class="mob" id="quemc"></div>
 </section>
 
 <style>
@@ -115,7 +116,26 @@ td.d{color:var(--muted)}
 .act .del{color:var(--danger)}
 .act .del.sure{background:var(--danger);color:var(--surface);border-color:var(--danger)}
 .empty{padding:20px 4px;color:var(--muted)}
+.form .chk{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink);font-weight:500}
+.form .chk input{width:auto}
+.st{border-radius:999px;padding:3px 11px;font-size:12px;font-weight:600;border:0}
+.st.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.st.pend{color:var(--warn);background:color-mix(in srgb,var(--warn) 18%,transparent)}
+.desk{display:block}.mob{display:none}
+.lc,.pc{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--cx,var(--line));border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.lc.pend{border-left-color:var(--warn)}
+.l1{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.l1 strong{font-weight:600;overflow-wrap:anywhere}
+.val{font:700 17px/1.1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.l2{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;color:var(--muted);font-size:13px}
+.l3{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.l3 button:not(.st){padding:5px 12px;font-size:13px}
+.l3 .del{color:var(--danger)}.l3 .del.sure{background:var(--danger);color:var(--surface);border-color:var(--danger)}
+.pl{display:flex;justify-content:space-between;font-size:14px;font-variant-numeric:tabular-nums}
+.lfoot{font-weight:600;justify-content:space-between;padding:4px 2px}
 @media (max-width:820px){.form{grid-template-columns:1fr 1fr}.form .wide{grid-column:1/-1}.btns{grid-column:1/-1}}
+@media (max-width:560px){.form{grid-template-columns:1fr}}
+@media (max-width:700px){.desk{display:none}.mob{display:flex;flex-direction:column;gap:10px}.lfoot.mob{flex-direction:row}.box{padding:16px 12px}.btns button{flex:1}}
 </style>
 <section class="box" aria-labelledby="h-lanc">
   <h2 id="h-lanc">Lançamentos</h2>
@@ -125,12 +145,16 @@ td.d{color:var(--muted)}
     <label>Categoria<input type="text" id="f-cat" list="dl-cat" placeholder="Casamento" required></label>
     <label>Valor (R$)<input type="text" id="f-valor" inputmode="decimal" placeholder="1.234,56" required></label>
     <label>Pago por<input type="text" id="f-pago" list="dl-pago" placeholder="Mateus" required></label>
+    <label class="chk"><input type="checkbox" id="f-pagoflag" checked> Já foi pago</label>
     <div class="btns"><button type="submit" class="primary" id="f-ok">Adicionar</button><button type="button" id="f-cancel" hidden>Cancelar</button></div>
     <datalist id="dl-cat"></datalist><datalist id="dl-pago"></datalist>
   </form>
   <div class="msg" id="msg" role="status" aria-live="polite"></div>
   <div class="chips" id="chips"></div>
-  <div class="scroll"><table id="tabela"></table></div>
+  <div class="chips" id="chips2"></div>
+  <div class="scroll desk"><table id="tabela"></table></div>
+  <div class="mob" id="lista"></div>
+  <div class="lfoot mob" id="lfoot"></div>
   <div class="empty" id="empty" hidden></div>
 </section>
 
@@ -144,7 +168,7 @@ td.d{color:var(--muted)}
   var SUPABASE_ANON_KEY="sb_publishable_PcsW3cKl6uRz1x4jSwQulw_QC4T1pMP";   // Project Settings > API > anon public
   var BRL=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
   var KNOWN={"Casamento":"--c1","Apartamento":"--c2","Caixa Padrinhos":"--c3"},EXTRA=["--c4","--c5"];
-  var rows=[],loaded=false,filter="__todos",confirmId=null,editId=null,db=null,timer=null;
+  var rows=[],loaded=false,filter="__todos",confirmId=null,sfilter="__todos",editId=null,db=null,timer=null;
   var $=function(i){return document.getElementById(i)};
   function h(tag,props,kids){var e=document.createElement(tag);for(var k in (props||{})){if(k==="class")e.className=props[k];else if(k==="style")e.setAttribute("style",props[k]);else e.setAttribute(k,props[k])}
     (kids||[]).forEach(function(c){e.appendChild(typeof c==="string"?document.createTextNode(c):c)});return e}
@@ -156,73 +180,93 @@ td.d{color:var(--muted)}
   function colorOf(cat){if(KNOWN[cat])return "var("+KNOWN[cat]+")";var extra=cats().filter(function(c){return !KNOWN[c]});var i=extra.indexOf(cat);return "var("+EXTRA[(i<0?0:i)%EXTRA.length]+")"}
   function sum(list){return list.reduce(function(a,r){return a+cents(r.valor)},0)}
 
+  function isPaid(r){return r.pago!==false}
+  function btnStatus(r){var p=isPaid(r),b=h("button",{type:"button",class:"st "+(p?"ok":"pend"),title:p?"Pago. Clique para marcar como pendente.":"Pendente. Clique para marcar como pago."},[p?"Pago":"Pendente"]);b.addEventListener("click",function(){togglePago(r)});return b}
+  function btnEdit(r){var b=h("button",{type:"button"},["Editar"]);b.addEventListener("click",function(){startEdit(r)});return b}
+  function btnDel(r){var sure=confirmId===r.id,b=h("button",{type:"button",class:"del"+(sure?" sure":"")},[sure?"Confirmar":"Excluir"]);
+    b.addEventListener("click",function(){if(!sure){confirmId=r.id;render();setTimeout(function(){if(confirmId===r.id){confirmId=null;render()}},4000);return}remove(r.id)});return b}
+  function togglePago(r){if(!db){say("Entre para alterar lançamentos.",true);return}
+    db.from("lancamentos").update({pago:!isPaid(r)}).eq("id",r.id).then(function(x){if(x.error)throw x.error;return load()}).catch(function(){say("Não foi possível alterar a situação. Tente de novo.",true)})}
+  function chipRow(id,opts,cur,set){var c=$(id);c.textContent="";opts.forEach(function(o){var b=h("button",{type:"button","aria-pressed":String(cur===o[0])},[o[1]]);b.addEventListener("click",function(){set(o[0]);render()});c.appendChild(b)})}
+
   function render(){
     var grand=sum(rows),cl=cats();
+    var paidRows=rows.filter(isPaid),paidT=sum(paidRows),pendT=grand-paidT;
     $("grand").textContent=money(grand);
+    $("stat").textContent=rows.length?("Pago "+money(paidT)+" · Pendente "+money(pendT)):"";
     var dates=rows.map(function(r){return r.data}).filter(Boolean).sort();
     $("sub").textContent=rows.length?(rows.length+(rows.length===1?" lançamento":" lançamentos")+", de "+dfmt(dates[0])+" a "+dfmt(dates[dates.length-1])+"."):"Casamento, apartamento e caixa dos padrinhos.";
 
     var cards=$("cards");cards.textContent="";
-    cl.forEach(function(c){var list=rows.filter(function(r){return r.categoria===c}),t=sum(list),pct=grand?Math.round(t/grand*100):0;
+    cl.forEach(function(c){var list=rows.filter(function(r){return r.categoria===c}),t=sum(list),pend=t-sum(list.filter(isPaid)),pct=grand?Math.round(t/grand*100):0;
       cards.appendChild(h("div",{class:"card",style:"--cx:"+colorOf(c)},[h("h3",{},[c]),h("div",{class:"v"},[money(t)]),
         h("div",{class:"m"},[list.length+(list.length===1?" lançamento":" lançamentos")+" · "+pct+"% do total"]),
+        h("div",{class:"m"},[pend?("Pendente: "+money(pend)):"Tudo pago"]),
         h("div",{class:"bar"},[h("i",{style:"width:"+pct+"%"})])]))});
 
-    var people={};rows.forEach(function(r){var p=r.pagoPor;people[p]=people[p]||{};people[p][r.categoria]=(people[p][r.categoria]||0)+cents(r.valor)});
+    var people={};paidRows.forEach(function(r){var p=r.pagoPor;people[p]=people[p]||{};people[p][r.categoria]=(people[p][r.categoria]||0)+cents(r.valor)});
     var names=Object.keys(people).map(function(p){var t=0;for(var k in people[p])t+=people[p][k];return {p:p,t:t}}).sort(function(a,b){return b.t-a.t});
     var q=$("quem");q.textContent="";
-    var head=h("tr",{},[h("th",{},["Pessoa"])]);cl.forEach(function(c){head.appendChild(h("th",{class:"n"},[c]))});head.appendChild(h("th",{class:"n"},["Total"]));head.appendChild(h("th",{},["Parte do total"]));
+    var head=h("tr",{},[h("th",{},["Pessoa"])]);cl.forEach(function(c){head.appendChild(h("th",{class:"n"},[c]))});head.appendChild(h("th",{class:"n"},["Total"]));head.appendChild(h("th",{},["Parte do pago"]));
     q.appendChild(h("thead",{},[head]));
-    var tb=h("tbody");names.forEach(function(n){var tr=h("tr",{},[h("td",{},[n.p])]);
+    var tb=h("tbody"),qc=$("quemc");qc.textContent="";
+    names.forEach(function(n){var tr=h("tr",{},[h("td",{},[n.p])]),pct=paidT?Math.round(n.t/paidT*100):0;
       cl.forEach(function(c){var v=people[n.p][c]||0;tr.appendChild(h("td",{class:"n"+(v?"":" zero")},[v?money(v):"–"]))});
-      var pct=grand?Math.round(n.t/grand*100):0;
       tr.appendChild(h("td",{class:"n"},[money(n.t)]));
-      tr.appendChild(h("td",{},[h("span",{class:"share"},[h("i",{style:"width:"+pct+"%"})]),pct+"%"]));tb.appendChild(tr)});
+      tr.appendChild(h("td",{},[h("span",{class:"share"},[h("i",{style:"width:"+pct+"%"})]),pct+"%"]));tb.appendChild(tr);
+      var pc=h("div",{class:"pc"},[h("div",{class:"l1"},[h("strong",{},[n.p]),h("span",{class:"val"},[money(n.t)])])]);
+      cl.forEach(function(c){var v=people[n.p][c]||0;if(v)pc.appendChild(h("div",{class:"pl"},[h("span",{},[c]),h("span",{},[money(v)])]))});
+      pc.appendChild(h("div",{class:"bar",style:"--cx:var(--accent)"},[h("i",{style:"width:"+pct+"%"})]));
+      qc.appendChild(pc)});
     q.appendChild(tb);
-    var foot=h("tr",{},[h("td",{},["Total"])]);cl.forEach(function(c){foot.appendChild(h("td",{class:"n"},[money(sum(rows.filter(function(r){return r.categoria===c})))]))});
-    foot.appendChild(h("td",{class:"n"},[money(grand)]));foot.appendChild(h("td"));q.appendChild(h("tfoot",{},[foot]));
+    var foot=h("tr",{},[h("td",{},["Total pago"])]);cl.forEach(function(c){foot.appendChild(h("td",{class:"n"},[money(sum(paidRows.filter(function(r){return r.categoria===c})))]))});
+    foot.appendChild(h("td",{class:"n"},[money(paidT)]));foot.appendChild(h("td"));q.appendChild(h("tfoot",{},[foot]));
+    if(names.length)qc.appendChild(h("div",{class:"lfoot",style:"display:flex"},[h("span",{},["Total pago"]),h("span",{},[money(paidT)])]));
 
     var dc=$("dl-cat");dc.textContent="";cl.forEach(function(c){dc.appendChild(h("option",{value:c}))});
-    var dp=$("dl-pago");dp.textContent="";names.forEach(function(n){dp.appendChild(h("option",{value:n.p}))});
+    var allNames={};rows.forEach(function(r){allNames[r.pagoPor]=1});
+    var dp=$("dl-pago");dp.textContent="";Object.keys(allNames).forEach(function(n){dp.appendChild(h("option",{value:n}))});
 
-    var chips=$("chips");chips.textContent="";
-    [["__todos","Todos"]].concat(cl.map(function(c){return [c,c]})).forEach(function(x){
-      var b=h("button",{type:"button","aria-pressed":String(filter===x[0])},[x[1]]);b.addEventListener("click",function(){filter=x[0];render()});chips.appendChild(b)});
     if(filter!=="__todos"&&cl.indexOf(filter)<0)filter="__todos";
+    chipRow("chips",[["__todos","Todas as categorias"]].concat(cl.map(function(c){return [c,c]})),filter,function(v){filter=v});
+    chipRow("chips2",[["__todos","Todos"],["pago","Pagos"],["pendente","Pendentes"]],sfilter,function(v){sfilter=v});
 
-    var shown=rows.filter(function(r){return filter==="__todos"||r.categoria===filter}).sort(function(a,b){return a.data<b.data?1:a.data>b.data?-1:(a.descricao||"").localeCompare(b.descricao||"","pt-BR")});
+    var shown=rows.filter(function(r){return (filter==="__todos"||r.categoria===filter)&&(sfilter==="__todos"||(sfilter==="pago")===isPaid(r))}).sort(function(a,b){return a.data<b.data?1:a.data>b.data?-1:(a.descricao||"").localeCompare(b.descricao||"","pt-BR")});
     var t=$("tabela");t.textContent="";
-    t.appendChild(h("thead",{},[h("tr",{},[h("th",{},["Data"]),h("th",{},["Descrição"]),h("th",{},["Categoria"]),h("th",{},["Pago por"]),h("th",{class:"n"},["Valor"]),h("th")])]));
-    var body=h("tbody");
+    t.appendChild(h("thead",{},[h("tr",{},[h("th",{},["Data"]),h("th",{},["Descrição"]),h("th",{},["Categoria"]),h("th",{},["Pago por"]),h("th",{},["Situação"]),h("th",{class:"n"},["Valor"]),h("th")])]));
+    var body=h("tbody"),lista=$("lista");lista.textContent="";
     shown.forEach(function(r){
-      var sure=confirmId===r.id;
-      var del=h("button",{type:"button",class:"del"+(sure?" sure":"")},[sure?"Confirmar":"Excluir"]);
-      del.addEventListener("click",function(){if(!sure){confirmId=r.id;render();setTimeout(function(){if(confirmId===r.id){confirmId=null;render()}},4000);return}remove(r.id)});
-      var ed=h("button",{type:"button"},["Editar"]);ed.addEventListener("click",function(){startEdit(r)});
       body.appendChild(h("tr",{},[h("td",{class:"d"},[dfmt(r.data)]),h("td",{},[r.descricao||""]),
         h("td",{},[h("span",{class:"pill",style:"--cx:"+colorOf(r.categoria)},[r.categoria||""])]),h("td",{},[r.pagoPor||""]),
-        h("td",{class:"n"},[money(cents(r.valor))]),h("td",{},[h("div",{class:"act"},[ed,del])])]))});
+        h("td",{},[btnStatus(r)]),
+        h("td",{class:"n"},[money(cents(r.valor))]),h("td",{},[h("div",{class:"act"},[btnEdit(r),btnDel(r)])])]));
+      lista.appendChild(h("article",{class:"lc"+(isPaid(r)?"":" pend"),style:"--cx:"+colorOf(r.categoria)},[
+        h("div",{class:"l1"},[h("strong",{},[r.descricao||""]),h("span",{class:"val"},[money(cents(r.valor))])]),
+        h("div",{class:"l2"},[h("span",{},[dfmt(r.data)]),h("span",{class:"pill"},[r.categoria||""]),h("span",{},["por "+(r.pagoPor||"")])]),
+        h("div",{class:"l3"},[btnStatus(r),btnEdit(r),btnDel(r)])]))});
     t.appendChild(body);
-    t.appendChild(h("tfoot",{},[h("tr",{},[h("td",{colspan:"4"},[filter==="__todos"?"Total":"Total de "+filter]),h("td",{class:"n"},[money(sum(shown))]),h("td")])]));
+    var label=(filter==="__todos"?"Total":"Total de "+filter)+(sfilter==="pago"?" (pagos)":sfilter==="pendente"?" (pendentes)":"");
+    t.appendChild(h("tfoot",{},[h("tr",{},[h("td",{colspan:"5"},[label]),h("td",{class:"n"},[money(sum(shown))]),h("td")])]));
+    var lf=$("lfoot");lf.textContent="";lf.appendChild(h("span",{},[label]));lf.appendChild(h("span",{},[money(sum(shown))]));
     var em=$("empty");
-    if(!shown.length){em.hidden=false;em.textContent=!loaded?"Carregando lançamentos…":"Nenhum lançamento ainda. Preencha o formulário acima para adicionar o primeiro."}else em.hidden=true;
+    if(!shown.length){em.hidden=false;em.textContent=!loaded?"Carregando lançamentos…":(rows.length?"Nenhum lançamento com esse filtro.":"Nenhum lançamento ainda. Preencha o formulário acima para adicionar o primeiro.")}else em.hidden=true;
   }
 
   function say(text,err){var m=$("msg");m.textContent=text||"";m.className="msg"+(err?" err":"")}
   function parseValor(s){s=String(s).replace(/[R$\s]/g,"");if(s.indexOf(",")>=0)s=s.replace(/\./g,"").replace(",",".");var n=Number(s);return isFinite(n)&&n>0?Math.round(n*100)/100:null}
   function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
   function resetForm(){editId=null;$("form").reset();$("f-data").value=today();$("f-ok").textContent="Adicionar";$("f-cancel").hidden=true}
-  function startEdit(r){editId=r.id;$("f-data").value=r.data;$("f-desc").value=r.descricao;$("f-cat").value=r.categoria;$("f-valor").value=String(r.valor).replace(".",",");$("f-pago").value=r.pagoPor;
+  function startEdit(r){editId=r.id;$("f-data").value=r.data;$("f-desc").value=r.descricao;$("f-cat").value=r.categoria;$("f-valor").value=String(r.valor).replace(".",",");$("f-pago").value=r.pagoPor;$("f-pagoflag").checked=isPaid(r);
     $("f-ok").textContent="Salvar alteração";$("f-cancel").hidden=false;say("Editando “"+r.descricao+"”.");$("form").scrollIntoView({behavior:"smooth",block:"center"})}
   function remove(id){confirmId=null;if(!db){say("Entre para excluir lançamentos.",true);render();return}
     db.from("lancamentos").delete().eq("id",id).then(function(r){if(r.error)throw r.error;return load()}).then(function(){say("Lançamento excluído.")}).catch(function(){say("Não foi possível excluir. Tente de novo.",true)})}
   function load(){return db.from("lancamentos").select("*").order("data",{ascending:false}).then(function(r){if(r.error)throw r.error;
-    rows=r.data.map(function(o){return {id:o.id,categoria:o.categoria,data:o.data,descricao:o.descricao,valor:Number(o.valor),pagoPor:o.pago_por}});loaded=true;render()})}
+    rows=r.data.map(function(o){return {id:o.id,categoria:o.categoria,data:o.data,descricao:o.descricao,valor:Number(o.valor),pagoPor:o.pago_por,pago:o.pago!==false}});loaded=true;render()})}
   $("f-cancel").addEventListener("click",function(){resetForm();say("")});
   $("form").addEventListener("submit",function(e){e.preventDefault();
     if(!db){say("Entre para salvar lançamentos.",true);return}
     var v=parseValor($("f-valor").value);if(v===null){say("Valor inválido. Use números, como 1.234,56.",true);return}
-    var doc={categoria:$("f-cat").value.trim(),data:$("f-data").value,descricao:$("f-desc").value.trim(),valor:v,pago_por:$("f-pago").value.trim()};
+    var doc={categoria:$("f-cat").value.trim(),data:$("f-data").value,descricao:$("f-desc").value.trim(),valor:v,pago_por:$("f-pago").value.trim(),pago:$("f-pagoflag").checked};
     var btn=$("f-ok"),wasEdit=!!editId;btn.disabled=true;
     var q=wasEdit?db.from("lancamentos").update(doc).eq("id",editId):db.from("lancamentos").insert(doc);
     q.then(function(r){if(r.error)throw r.error;return load()}).then(function(){say(wasEdit?"Alteração salva.":"Lançamento adicionado.");resetForm()}).catch(function(){say("Não foi possível salvar. Tente de novo.",true)}).then(function(){btn.disabled=false})});
